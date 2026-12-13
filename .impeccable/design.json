@@ -4,13 +4,23 @@
   "extensions": {
     "shadows": [
       {
+        "name": "paper",
+        "value": "0 1px 2px rgb(16 38 61 / 6%), 0 5px 14px rgb(16 38 61 / 4%)",
+        "purpose": "Separate paper surfaces from the neutral canvas."
+      },
+      {
+        "name": "selection",
+        "value": "0 2px 5px rgb(16 38 61 / 14%), inset 0 1px rgb(253 255 252 / 32%)",
+        "purpose": "Identify the current navigation or period selection."
+      },
+      {
         "name": "overlay",
-        "value": "0 22px 66px rgb(57 62 65 / .22)",
+        "value": "0 22px 66px color-mix(in srgb, var(--foreground) 22%, transparent)",
         "purpose": "Separate the dialog from the dimmed work area."
       },
       {
         "name": "raised",
-        "value": "0 8px 24px rgb(57 62 65 / .10)",
+        "value": "0 8px 24px color-mix(in srgb, var(--foreground) 10%, transparent)",
         "purpose": "Float toast feedback over the work area."
       }
     ],
@@ -69,22 +79,27 @@
   "components": [],
   "narrative": {
     "northStar": "A calm, dependable accounting operations console.",
-    "overview": "Ledger Editorial brings the daily work queue, its assignees and deadlines into the first viewport. A Gunmetal sidebar frames an Alabaster canvas. A tinted queue header leads into ruled tables, tabular amounts, and compact operational panels.",
+    "overview": "Four compact cards show completed work, active work, utilization and exceptions above the priority queue. Team capacity and manual notices sit beside the queue on wide screens. Review items and data sources follow below.",
     "keyCharacteristics": [
-      "Queue first",
+      "Operational summary",
       "Clear source trace",
-      "Gunmetal navigation, Ocean Mist actions and Tuscan Sun attention",
+      "Bright Marine navigation and actions with Vanilla Custard warnings",
       "Compact operational density"
     ],
     "rules": [
       {
-        "name": "Queue first",
-        "body": "Keep the daily work queue ahead of supporting metrics.",
+        "name": "UberDesigner",
+        "body": "Apply the UberDesigner references in DESIGN.md. Use paper surfaces, ratio-based dot meters, segmented capacity tracks, traveling selection highlights and linked import previews. Keep accounting values still and honor reduced motion.",
+        "section": "components"
+      },
+      {
+        "name": "Operational summary",
+        "body": "Four compact cards show completed work, active work, utilization and exceptions above the priority queue. Team capacity and manual notices sit beside the queue on wide screens. Review items and data sources follow below.",
         "section": "layout"
       },
       {
         "name": "Ledger Editorial",
-        "body": "Gunmetal (#393e41) is the navigation and reading ink. Alabaster Grey (#e7e5df) is the canvas and Dust Grey (#d3d0cb) defines panel and table rules. Ocean Mist (#44bba4) identifies primary actions and the selected navigation icon. Deep teal (#205e52) carries links and focus indicators on paper. Tuscan Sun (#e7bb41) draws attention to exceptions. Use a text label for each status and reserve red for errors.",
+        "body": "Bright Marine (#246eb9) identifies primary actions and focus on light surfaces. Porcelain (#fdfffc) carries cards and labels on dark surfaces. Jade Green (#4cb944) marks success, Vanilla Custard (#f5ee9e) marks warnings, and Tomato (#f06543) marks errors. Use high-contrast shades and a label for each status.",
         "section": "colors"
       },
       {
@@ -94,7 +109,7 @@
       },
       {
         "name": "Actual versus baseline",
-        "body": "Actual versus baseline bar charts use Gunmetal for actual and Ocean Mist for baseline, with explicit series labels and monthly/YTD modes.",
+        "body": "Actual versus baseline bar charts use Bright Marine for actual and a deeper Jade Green for baseline, with explicit series labels and monthly/YTD modes.",
         "section": "components"
       },
       {
@@ -118,8 +133,8 @@
         "section": "shapes"
       },
       {
-        "name": "Potlab Icons",
-        "body": "Use local Potlab SVG shapes through the shared Icon component. Keep direction cues on hover and keyboard focus.",
+        "name": "Lordicon",
+        "body": "Use local Lordicon animations with attribution and static fallback controls.",
         "section": "components"
       },
       {
@@ -129,7 +144,7 @@
       }
     ],
     "dos": [
-      "Keep the work queue as the first dashboard module.",
+      "Place the priority queue immediately after four compact operational metrics.",
       "Show data period and simulation status."
     ],
     "donts": [

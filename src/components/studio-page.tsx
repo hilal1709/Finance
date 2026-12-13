@@ -86,14 +86,13 @@ export function StudioTrace() {
   );
 }
 
-export function StudioHeading({ title, description, children }: {
+export function StudioHeading({ title, children }: {
   title: string;
-  description: string;
   children?: ReactNode;
 }) {
   return (
     <header className="page-heading studio-heading" data-studio-entry>
-      <div className="studio-heading-copy"><h1>{title}</h1><p>{description}</p></div>
+      <h1>{title}</h1>
       {children && <div className="heading-actions">{children}</div>}
       <StudioTrace />
     </header>

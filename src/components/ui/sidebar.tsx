@@ -44,7 +44,7 @@ export function SidebarLink({ icon, label, shortLabel, active, onClick }: {
     onClick={onClick}
     render={<motion.button whileHover="hover" whileFocus="hover" />}
   >
-    {active && <motion.span aria-hidden="true" layoutId="active-navigation" className="sidebar-active-background" transition={{ duration: reducedMotion ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }} />}
+    {active && <motion.span aria-hidden="true" layoutId="active-navigation" className="sidebar-active-background" transition={reducedMotion ? { duration: 0 } : { type: "spring", bounce: 0.08, duration: 0.3 }} />}
     {icon}
     <motion.span className="sidebar-link-label" variants={{ hover: { x: reducedMotion ? 0 : 3 } }} transition={{ duration: 0.15 }}>
       <span className="sidebar-full-label">{label}</span><span className="sidebar-short-label">{shortLabel}</span>

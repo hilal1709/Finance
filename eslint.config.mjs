@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Installed design tools and local language runtimes include third-party bundles.
+    ".agents/skills/**",
+    ".tools/**",
   ]),
 ]);
 

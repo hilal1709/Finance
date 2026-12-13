@@ -29,7 +29,7 @@ export function StudioCarousel({ title, slides, onDismiss, selectedIndex, onInde
   const reducedMotion = usePrefersReducedMotion();
   const viewportId = useId();
   const speed = reducedMotion ? 0 : 320;
-  const navigationName = onDismiss ? "Perhatian" : "Panel";
+  const navigationName = onDismiss ? "Sumber" : "Panel";
 
   useEffect(() => {
     if (selectedIndex !== undefined && swiper.current && swiper.current.activeIndex !== selectedIndex) {
@@ -41,7 +41,7 @@ export function StudioCarousel({ title, slides, onDismiss, selectedIndex, onInde
     <Card as="section" className={`notice-carousel studio-carousel ${className}`} role="region" aria-roledescription="karusel" aria-label={title}>
       <div className="notice-header">
         <h2>{title}</h2>
-        {onDismiss && <Button variant="ghost" size="icon" className="notice-dismiss" aria-label="Tutup perhatian" onClick={onDismiss}>
+        {onDismiss && <Button variant="ghost" size="icon" className="notice-dismiss" aria-label="Tutup sumber data" onClick={onDismiss}>
           <Icon name="close" size={16} />
         </Button>}
       </div>
@@ -77,7 +77,9 @@ export function StudioCarousel({ title, slides, onDismiss, selectedIndex, onInde
         ))}
       </Swiper>
       <div className="notice-controls">
-        <span className="notice-position" aria-hidden="true">{current + 1} / {slides.length}</span>
+        <span className="notice-position" aria-hidden="true">
+          {slides.map((slide, index) => <i key={slide.title} data-current={index === current || undefined} />)}
+        </span>
         <span className="sr-only" role="status" aria-atomic="true">
           {navigationName} {current + 1} dari {slides.length}. {slides[current]?.title}
         </span>
@@ -88,13 +90,13 @@ export function StudioCarousel({ title, slides, onDismiss, selectedIndex, onInde
   );
 }
 
-export function NoticeCarousel({ onAnalytics, onAssets, onDismiss }: {
-  onAnalytics: () => void;
+export function NoticeCarousel({ onImport, onAssets, onDismiss }: {
+  onImport: () => void;
   onAssets: () => void;
   onDismiss: () => void;
 }) {
-  return <StudioCarousel title="Perhatian workspace" onDismiss={onDismiss} slides={[
-    { title: "Snapshot Oktober 2026", description: "Contoh data GL & CO siap ditelusuri sampai transaksi sumber.", action: { label: "Buka analisis", onClick: onAnalytics } },
-    { title: "Mapping equipment", description: "7 equipment belum punya mapping aset pada snapshot simulasi.", tone: "warning", action: { label: "Tinjau aset", onClick: onAssets } },
+  return <StudioCarousel title="Sumber SAP · Oktober 2026" onDismiss={onDismiss} slides={[
+    { title: "General Ledger & Cost Center", description: "Diimpor pada 21 November 2026.", action: { label: "Buka impor data", onClick: onImport } },
+    { title: "Master equipment", description: "Perlu pemeriksaan sebelum digunakan.", tone: "warning", action: { label: "Tinjau aset", onClick: onAssets } },
   ]} />;
 }

@@ -4,8 +4,10 @@ Digital Accounting serves PICs, Managers and Admins across the work queue, capac
 
 ## Ledger Editorial
 
-Ledger Editorial brings the daily work queue, its assignees and deadlines into the first viewport. A Gunmetal sidebar binds the Alabaster canvas. Ruled tables, tabular amounts and compact section titles follow the structure of an accounting ledger.
+Four compact cards show completed work, active work, utilization and exceptions above the priority queue. Team capacity and manual notices sit beside the queue on wide screens. Review items and data sources follow below. On phones, use a two-column summary.
 
-Gunmetal (#393e41) is the navigation and reading ink. Alabaster Grey (#e7e5df) is the canvas and Dust Grey (#d3d0cb) defines table rules. Ocean Mist (#44bba4) identifies actions and active navigation, with Gunmetal text. Deep teal (#205e52) carries links and focus indicators on paper. Tuscan Sun (#e7bb41) draws attention to exceptions. Use a text label for each status and reserve red for errors.
+Bright Marine (#246eb9) identifies primary actions and focus on light surfaces. Porcelain (#fdfffc) carries cards and labels on dark surfaces. Jade Green (#4cb944) marks success, Vanilla Custard (#f5ee9e) marks warnings, and Tomato (#f06543) marks errors. Use high-contrast shades and a label for each status.
 
-Use IBM Plex Sans for interface text and IBM Plex Mono for codes. Give the priority queue a tinted header and place the dark summary and manual notices beside it at wide widths. On phones, stack supporting panels after the queue. Keep simulation labels, Lottie illustrations, and expandable chart data visible in context. Animate the heading trace and control feedback, with instantaneous state changes under reduced motion.
+Use IBM Plex Sans for interface text and IBM Plex Mono for codes. Use local Lordicon with visible credit, shared Base UI selects and scoped daisyUI steps and loading indicators. Keep simulation labels, Lottie illustrations, and expandable chart data visible in context. Animate the heading trace and control feedback, with instantaneous state changes under reduced motion.
+
+Apply the UberDesigner references in DESIGN.md. Use paper surfaces, ratio-based dot meters, segmented capacity tracks, traveling selection highlights and linked import previews. Keep accounting values still and honor reduced motion.

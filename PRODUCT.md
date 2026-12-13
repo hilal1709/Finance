@@ -42,7 +42,7 @@ The product joins task ownership and capacity, finance-to-equipment asset links,
 ## Brand Commitments
 
 - Product name: Digital Accounting.
-- Ledger Editorial uses Gunmetal #393e41, Dust Grey #d3d0cb, Alabaster Grey #e7e5df, Ocean Mist #44bba4 and Tuscan Sun #e7bb41. UI references include 21st.dev and horizonx.so.
+- Ledger Editorial uses Bright Marine, Jade Green, Porcelain, Vanilla Custard, and Tomato. Palette values, UI roles, and visual references are recorded in [DESIGN.md](./DESIGN.md).
 - The user requested a logo developed with the logo-design-skill workflow.
 
 ## Evidence on Hand

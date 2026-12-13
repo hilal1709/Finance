@@ -6,6 +6,11 @@ async function navigate(page: Page, name: string) {
   await page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("button", { name, exact: true }).click();
 }
 
+async function choose(page: Page, name: string, option: string) {
+  await page.getByRole("combobox", { name, exact: true }).click();
+  await page.getByRole("option", { name: option, exact: true }).click();
+}
+
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Antrean kerja Accounting" })).toBeVisible();
@@ -14,36 +19,43 @@ test.beforeEach(async ({ page }) => {
 test("Ledger Editorial palette, simulation disclosure, and working search shortcut", async ({ page }) => {
   const colors = await page.locator("html").evaluate((node) => {
     const style = getComputedStyle(node);
-    return ["--sidebar", "--primary", "--border", "--background", "--warning"].map((token) => style.getPropertyValue(token).trim().toLowerCase());
+    return ["--primary", "--success", "--paper", "--warning", "--danger"].map((token) => style.getPropertyValue(token).trim().toLowerCase());
   });
-  expect(colors).toEqual(["#393e41", "#44bba4", "#d3d0cb", "#e7e5df", "#e7bb41"]);
+  expect(colors).toEqual(["#246eb9", "#4cb944", "#fdfffc", "#f5ee9e", "#f06543"]);
+  const primaryAction = page.getByRole("button", { name: "Buat pekerjaan", exact: true });
+  await expect(primaryAction).toHaveCSS("background-color", "rgb(36, 110, 185)");
+  await expect(primaryAction).toHaveCSS("color", "rgb(253, 255, 252)");
   await expect(page.getByText("DATA SIMULASI", { exact: true })).toBeVisible();
   await page.keyboard.press("Control+k");
   await expect(page.getByRole("textbox", { name: "Cari pekerjaan", exact: true })).toBeFocused();
-    await expect(page.getByRole("textbox", { name: "Cari pekerjaan", exact: true })).toHaveAttribute("data-slot", "input");
+  await expect(page.getByRole("textbox", { name: "Cari pekerjaan", exact: true })).toHaveAttribute("data-slot", "input");
   await page.getByRole("textbox", { name: "Cari pekerjaan", exact: true }).fill("tidak-ada-pekerjaan");
   await expect(page.getByText("Tidak ada pekerjaan sesuai pencarian.")).toBeVisible();
 });
 
 test("task filter and empty state", async ({ page }) => {
   await navigate(page, "Tugas & workload");
-  await page.getByRole("combobox", { name: "Filter status" }).selectOption("Waiting / Blocked");
+  await expect(page.getByRole("textbox")).toHaveCount(1);
+  await page.getByRole("textbox", { name: "Cari pekerjaan" }).fill("Nadia");
+  await expect(page.locator(".priority-table tbody tr")).toHaveCount(2);
+  await page.getByRole("textbox", { name: "Cari pekerjaan" }).clear();
+  await choose(page, "Filter status", "Waiting / Blocked");
   await expect(page.locator(".priority-table tbody tr")).toHaveCount(1);
   await expect(page.locator(".priority-table")).toContainText("Validasi mapping equipment");
-  await page.getByRole("combobox", { name: "Filter status" }).selectOption("Completed");
+  await choose(page, "Filter status", "Completed");
   await expect(page.getByText("Tidak ada pekerjaan sesuai pencarian.")).toBeVisible();
 });
 
 test("asset exception filter, details, and empty search", async ({ page }) => {
   await navigate(page, "Asset 360");
-  const filter = page.getByRole("button", { name: "Pengecualian", exact: true });
-  await filter.click();
-  await expect(filter).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("textbox")).toHaveCount(1);
+  await choose(page, "Filter pemetaan", "Perlu review");
+  await expect(page.getByRole("combobox", { name: "Filter pemetaan" })).toContainText("Perlu review");
   await expect(page.locator(".data-table tbody tr")).toHaveCount(1);
   const detail = page.getByRole("button", { name: "Lihat detail AS-100748" });
   await detail.click();
   await expect(page.getByRole("dialog")).toHaveAttribute("data-slot", "sheet-content");
-    await expect(page.getByRole("dialog")).toContainText("Packaging Line Sensor");
+  await expect(page.getByRole("dialog")).toContainText("Packaging Line Sensor");
   await expect(page.getByRole("dialog")).toContainText("EQ-450812");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -51,7 +63,7 @@ test("asset exception filter, details, and empty search", async ({ page }) => {
   await page.getByRole("textbox", { name: "Cari aset", exact: true }).fill("tidak-ada-aset");
   await expect(page.getByText("Tidak ada aset sesuai pencarian atau filter.")).toBeVisible();
   const banner = page.getByRole("note").filter({ hasText: "Master SAP tetap sumber utama" });
-  await expect(banner.locator('svg[data-icon="warning"]')).toBeVisible();
+  await expect(banner.locator('[data-icon="warning"]')).toBeVisible();
   await banner.getByRole("button", { name: "Tutup banner" }).click();
   await expect(banner).toHaveCount(0);
 });
@@ -69,7 +81,7 @@ test("Aceternity period selection preserves keyboard behavior", async ({ page })
   await page.keyboard.press("End");
   await expect(page.getByRole("tab", { name: "YTD", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("heading", { name: "Akumulasi biaya" })).toBeVisible();
-  await page.getByRole("combobox", { name: "Periode analisis" }).selectOption({ label: "September 2026" });
+  await choose(page, "Periode analisis", "September 2026");
   await expect(page.getByRole("heading", { name: "Rincian periode belum tersedia" })).toBeVisible();
 });
 
@@ -81,7 +93,12 @@ test("task modal keeps input after a failed save and announces the error", async
   await expect.poll(() => dialog.evaluate((node) => node.contains(document.activeElement))).toBe(true);
   await expect(dialog.getByRole("textbox", { name: "Nama pekerjaan" })).toHaveAttribute("data-slot", "input");
   await expect(dialog.getByRole("button", { name: "Simpan pekerjaan", exact: true })).toBeDisabled();
-  await dialog.getByRole("textbox", { name: "Nama pekerjaan" }).fill("Review akun simulasi");
+  const title = dialog.getByRole("textbox", { name: "Nama pekerjaan" });
+  await title.fill("  ");
+  await expect(title).toHaveAttribute("aria-invalid", "true");
+  await expect(dialog.getByRole("alert")).toContainText("selain spasi");
+  await title.fill("Review akun simulasi");
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
   await Promise.all([
     page.waitForResponse((response) => response.url().endsWith("/api/tasks") && response.status() === 401),
     dialog.getByRole("button", { name: "Simpan pekerjaan", exact: true }).click(),
@@ -110,7 +127,7 @@ test("a pending task stays in the dialog until the request succeeds", async ({ p
     const submit = dialog.getByRole("button", { name: "Menyimpan…" });
     await expect(submit).toBeDisabled();
     await expect(submit).toHaveAttribute("aria-busy", "true");
-    await expect(submit.locator('svg[data-icon="spinner"]')).toBeVisible();
+  await expect(submit.locator('.pending-spinner.d-loading')).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Batal" })).toBeDisabled();
     await expect(page.locator(".toast-viewport")).toHaveCount(0);
   } finally {
@@ -126,15 +143,16 @@ test("a pending task stays in the dialog until the request succeeds", async ({ p
 });
 
 test("manual notice carousel and dismiss", async ({ page }) => {
-  const carousel = page.getByRole("region", { name: "Perhatian workspace" });
-  await expect(carousel.getByRole("group", { name: "1 dari 2" })).toContainText("Oktober 2026");
+  const carousel = page.getByRole("region", { name: "Sumber SAP · Oktober 2026" });
+  await expect(carousel.getByRole("group", { name: "1 dari 2" })).toContainText("General Ledger & Cost Center");
   await expect(carousel.getByRole("button", { name: "Tinjau aset" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Perhatian berikutnya" }).click();
-  await expect(carousel.getByRole("group", { name: "2 dari 2" })).toContainText("7 equipment");
+  await page.getByRole("button", { name: "Sumber berikutnya" }).click();
+  await expect(carousel.getByRole("group", { name: "2 dari 2" })).toContainText("Master equipment");
+  await expect(carousel.locator(".notice-position i").nth(1)).toHaveAttribute("data-current", "true");
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.getByRole("button", { name: "Perhatian sebelumnya" }).click();
+  await page.getByRole("button", { name: "Sumber sebelumnya" }).click();
   await expect(carousel.getByRole("group", { name: "1 dari 2" })).toBeVisible();
-  await page.getByRole("button", { name: "Tutup perhatian", exact: true }).click();
+  await page.getByRole("button", { name: "Tutup sumber data", exact: true }).click();
   await expect(carousel).toHaveCount(0);
 });
 
@@ -163,38 +181,41 @@ test("import illustration loads locally and upload is gated", async ({ page }) =
   await expect.poll(() => illustration.locator("svg path").count()).toBeGreaterThan(12);
   await expect(page.getByRole("button", { name: "Tampilkan pratinjau" })).toBeDisabled();
   await navigate(page, "Cost analytics");
-  await expect(page.locator('.cost-icon svg[data-icon="chart"][data-icon-library="potlab"]')).toBeVisible();
+  await expect(page.locator(".cost-chart canvas").first()).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test("Potlab icons respond to hover and keyboard focus without visible credits", async ({ page, isMobile }) => {
-  await expect(page.getByText(/ikon animasi oleh|potlab icons/i)).toHaveCount(0);
-  await expect(page.locator("lord-icon")).toHaveCount(0);
-  for (const reducedMotion of ["no-preference", "reduce"] as const) {
-    await page.emulateMedia({ reducedMotion });
-    await page.goto("/login");
-    await expect(page.getByText(/ikon animasi oleh|potlab icons/i)).toHaveCount(0);
-    await expect(page.locator("lord-icon")).toHaveCount(0);
-    const submit = page.getByRole("button", { name: "Masuk", exact: true });
-    const icon = submit.locator('svg[data-icon="arrow"]');
-    const transform = reducedMotion === "reduce" ? "none" : "matrix(1, 0, 0, 1, 3, 0)";
-    await expect(icon).toBeVisible();
-    await expect(icon).toHaveAttribute("data-icon-library", "potlab");
-    await expect(icon).toHaveAttribute("aria-hidden", "true");
-    if (!isMobile) {
-      await submit.hover();
-      await expect(icon).toHaveCSS("transform", transform);
-      await page.getByLabel("Email kerja").hover();
-    }
-    await page.getByLabel("Kata sandi", { exact: true }).focus();
-    await page.keyboard.press("Tab");
-    await expect(submit).toBeFocused();
-    await expect(icon).toHaveCSS("transform", transform);
-    await expect(icon.locator(":scope > :last-child")).toHaveCSS("animation-name", reducedMotion === "reduce" ? "none" : "icon-detail-arrow");
-    if (reducedMotion === "no-preference") {
-      await expect(icon.locator(":scope > :last-child")).toHaveCSS("animation-iteration-count", "infinite");
-    }
-  }
+test("Lordicon loads locally and leaves static controls for reduced motion", async ({ page }) => {
+  const bell = page.getByRole("button", { name: "Notifikasi" }).locator('[data-icon="bell"]');
+  await expect(bell).toHaveAttribute("aria-hidden", "true");
+  await expect(bell).toHaveAttribute("data-ready", "true");
+  await expect(bell.locator("lord-icon")).toHaveAttribute("src", "/lordicon/bell.json");
+  await expect(bell.locator("lord-icon")).toBeVisible();
+  await expect(page.locator(".icon-credit")).toHaveAttribute("href", "https://lordicon.com/");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(bell.locator("lord-icon")).toHaveCount(0);
+  await expect(bell.locator("svg")).toBeVisible();
+  await page.goto("/login");
+  await expect(page.locator(".icon-credit")).toBeVisible();
+  await page.getByLabel("Kata sandi", { exact: true }).focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Masuk", exact: true })).toBeFocused();
+  await expect(page.locator('.login-submit [data-icon="arrow"]')).toHaveCSS("transform", "none");
+});
+
+test("the modal select supports keyboard and Escape only closes the current layer", async ({ page }) => {
+  await page.getByRole("button", { name: "Buat pekerjaan", exact: true }).click();
+  const section = page.getByRole("combobox", { name: "Section" });
+  await section.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await expect(page.locator(".select-indicator")).toBeEmpty();
+  await page.keyboard.press("Escape");
+  await expect(section).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await expect(section).toContainText("External Reporting");
 });
 
 test("login uses shared shadcn inputs and submit button", async ({ page }) => {
@@ -228,15 +249,19 @@ test("all workspace modules share shadcn primitives and Aceternity surfaces", as
     await navigate(page, name);
     await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
     await expect(page.locator(".page-content [data-slot=card]").first()).toHaveAttribute("data-aceternity", "card-hover-effect");
-    await expect(page.locator("svg.ui-icon:not([data-icon-library=potlab])")).toHaveCount(0);
-    await expect(page.locator(".page-content button:not([data-slot]), .page-content input:not([data-slot]), .page-content select:not([data-slot]), .page-content table:not([data-slot])")).toHaveCount(0);
+    await expect(page.locator('lord-icon:not([src^="/lordicon/"])')).toHaveCount(0);
+    await expect(page.locator(".page-content button:not([data-slot]), .page-content input:not([data-slot]):not([type=hidden]):not([aria-hidden=true]), .page-content select:not([data-slot]), .page-content table:not([data-slot])")).toHaveCount(0);
     const original = page.viewportSize()!;
-    for (const width of [320, 768, 1440]) {
+    for (const width of [320, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), { message: `overflow in ${name} at ${width}px` }).toBe(false);
-            if (name === "Impor data" && width <= 900) {
-              await expect.poll(() => page.locator(".import-layout > [data-slot=card]").first().evaluate((node) => node.getBoundingClientRect().width)).toBeGreaterThan(width * 0.7);
-            }
+      if (name === "Cost analytics") {
+        const controls = page.locator(".studio-analytics-controls");
+        await expect.poll(() => controls.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+      }
+      if (name === "Impor data" && width <= 900) {
+        await expect.poll(() => page.locator(".import-layout > [data-slot=card]").first().evaluate((node) => node.getBoundingClientRect().width)).toBeGreaterThan(width * 0.7);
+      }
     }
     await page.setViewportSize(original);
   }
@@ -264,12 +289,15 @@ test("Aceternity file upload validates, removes, and preserves input on failed p
   await preview.click();
   const errorToast = page.locator(".toast-viewport").getByRole("alert");
   await expect(errorToast).toContainText("Masuk untuk meninjau snapshot.");
+  await expect(page.getByText("Masuk untuk meninjau snapshot.", { exact: true })).toHaveCount(1);
+  await expect(page.locator(".toast-card.error .toast-icon")).toHaveCSS("background-color", "rgb(240, 101, 67)");
   await page.clock.fastForward(6500);
   await expect(errorToast).toBeVisible();
   await expect(upload).toContainText("snapshot.csv");
   await upload.getByRole("button", { name: "Hapus berkas" }).click();
   await expect(preview).toBeDisabled();
   await expect(upload).not.toContainText("snapshot.csv");
+  await expect(errorToast).toHaveCount(0);
   await upload.locator(".dropzone").evaluate((node) => {
     const transfer = new DataTransfer();
     transfer.items.add(new File(["account,amount\n6102,200"], "dropped.csv", { type: "text/csv" }));
@@ -293,8 +321,19 @@ test("chart data disclosures remain keyboard accessible", async ({ page }) => {
 
 test("responsive widths and reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  for (const width of [320, 390, 768, 1440]) {
+  const cards = page.locator(".studio-brief-grid .metric-card");
+  await expect(cards).toHaveCount(4);
+  const meters = cards.locator(".dot-meter");
+  expect(await meters.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-percent"))))
+    .toEqual(["91", "14", "69", "25"]);
+  await expect(meters.first()).toHaveCSS("animation-name", "none");
+  await expect(cards.nth(2)).toContainText("111 dari 160 jam");
+  expect(await cards.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor)))
+    .toEqual(["rgb(76, 185, 68)", "rgb(253, 255, 252)", "rgb(245, 238, 158)", "rgb(240, 101, 67)"]);
+  for (const width of [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
+    await expect.poll(() => cards.evaluateAll((nodes) => new Set(nodes.map((node) => node.getBoundingClientRect().top)).size))
+      .toBe(width <= 760 ? 2 : 1);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), { message: `document overflow at ${width}px` }).toBe(false);
   }
   await page.setViewportSize({ width: 390, height: 844 });
@@ -310,8 +349,8 @@ test("responsive widths and reduced motion", async ({ page }) => {
 test("Ledger Editorial runs the four motion libraries on every page", async ({ page }) => {
   test.setTimeout(100_000);
   const surfaces = [
-    ["Command center", "Antrean kerja Accounting", "Perhatian workspace", "Perhatian berikutnya"],
-    ["Tugas & workload", "Pekerjaan tim", "Beban per PIC", "Panel berikutnya"],
+    ["Command center", "Antrean kerja Accounting", "Sumber SAP · Oktober 2026", "Sumber berikutnya"],
+    ["Tugas & workload", "Pekerjaan tim", "Panduan status", "Panel berikutnya"],
     ["Asset 360", "Mapping aset & equipment", "Status pemetaan", "Panel berikutnya"],
     ["Cost analytics", "Analisis biaya", "Panduan perbandingan", "Panel berikutnya"],
     ["Impor data", "Impor data SAP", "Panduan impor", "Panel berikutnya"],
@@ -360,7 +399,7 @@ test("Ledger Editorial runs the four motion libraries on every page", async ({ p
 });
 
 test("the overview carousel can be swiped without auto-advancing", async ({ page, isMobile }) => {
-  const carousel = page.getByRole("region", { name: "Perhatian workspace" });
+  const carousel = page.getByRole("region", { name: "Sumber SAP · Oktober 2026" });
   const slides = carousel.locator(".swiper");
   await expect(slides).toHaveClass(/swiper-initialized/);
   await slides.scrollIntoViewIfNeeded();
@@ -387,6 +426,33 @@ test("the overview carousel can be swiped without auto-advancing", async ({ page
   await expect(carousel.getByRole("group", { name: "2 dari 2" })).toBeVisible();
 });
 
+test("source column follows the mapped field without moving keyboard focus", async ({ page }) => {
+  const headers = ["Dokumen", "Unit kerja", "Periode", "Pemasok", "Kategori", "Kode perusahaan", "Jumlah", "Pusat biaya", "Akun buku besar"];
+  await page.route("**/api/imports/preview", (route) => route.fulfill({
+    json: { headers, preview: [{ Dokumen: "SAP-1", "Akun buku besar": "6102" }], rowCount: 1, validCount: 1,
+      requiredFields: ["doc", "account"], missing: [], suggestedMapping: { doc: "Dokumen", account: "Akun buku besar" }, type: "FINANCIAL_LINES" },
+  }));
+  await navigate(page, "Impor data");
+  await page.locator('input[type="file"]').setInputFiles({ name: "snapshot.csv", mimeType: "text/csv", buffer: Buffer.from("doc,account\nSAP-1,6102") });
+  await page.getByRole("button", { name: "Tampilkan pratinjau" }).click();
+  const table = page.getByRole("region", { name: "Contoh data sumber" });
+  const account = page.getByRole("combobox", { name: "account", exact: true });
+  await page.getByRole("combobox", { name: "doc", exact: true }).focus();
+  await expect(table.locator("td[data-traced]")).toHaveText("SAP-1");
+  await page.keyboard.press("Tab");
+  await expect(account).toBeFocused();
+  await expect(table.locator("th[data-traced]")).toHaveText("Akun buku besar");
+  await expect(table.locator("td[data-traced]")).toHaveText("6102");
+  await expect.poll(() => table.evaluate((node) => {
+    const column = node.querySelector("th[data-traced]")!.getBoundingClientRect();
+    const region = node.getBoundingClientRect();
+    return column.left >= region.left - 1 && column.right <= region.right + 1;
+  })).toBe(true);
+  await choose(page, "account", "Pilih kolom sumber");
+  await expect(table.locator("td[data-traced]")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Konfirmasi impor", exact: true })).toBeDisabled();
+});
+
 test("import shows each stage and confirms a validated preview", async ({ page }) => {
   await page.route("**/api/imports/preview", (route) => route.fulfill({
     json: { headers: ["account"], preview: [{ account: "6102" }], rowCount: 1, validCount: 1, requiredFields: ["account"], missing: ["account"], suggestedMapping: {}, type: "FINANCIAL_LINES" },
@@ -402,8 +468,15 @@ test("import shows each stage and confirms a validated preview", async ({ page }
   const confirm = page.getByRole("button", { name: "Konfirmasi impor", exact: true });
   await expect(confirm).toBeDisabled();
   await expect(page.locator(".studio-steps [aria-current]")).toContainText("Petakan kolom");
-  await page.getByRole("combobox", { name: "account", exact: true }).selectOption("account");
-  await expect(page.locator(".studio-steps [aria-current]")).toContainText("Tinjau pratinjau");
+  await expect(page.getByRole("heading", { name: "Kolom wajib" })).toBeVisible();
+  await expect(page.getByText("Wajib", { exact: true })).toHaveCount(0);
+  const stepColors = await page.locator(".studio-steps li").evaluateAll((steps) =>
+    steps.map((step) => getComputedStyle(step, "::after").backgroundColor)
+  );
+  expect(stepColors.slice(0, 2)).toEqual(["rgb(76, 185, 68)", "rgb(36, 110, 185)"]);
+  await choose(page, "account", "account");
+  await expect(page.locator(".mapping-preview td[data-traced]")).toHaveText("6102");
+  await expect(page.locator(".studio-steps [aria-current]")).toContainText("Tinjau data");
   await confirm.click();
   await expect(page.locator(".toast-viewport").getByRole("status")).toContainText("1 baris valid");
   await expect(page.locator(".studio-steps [aria-current]")).toContainText("Unggah berkas");
@@ -418,7 +491,7 @@ test("period and filter feedback respect the motion preference", async ({ page }
   await page.getByRole("tab", { name: "YTD" }).click();
   await expect(figure).toHaveCSS("animation-name", "none");
   await navigate(page, "Tugas & workload");
-  await page.getByRole("combobox", { name: "Filter status" }).selectOption("Completed");
+  await choose(page, "Filter status", "Completed");
   const tray = page.locator('[data-scene="tasks"]');
   await tray.scrollIntoViewIfNeeded();
   await expect(tray.locator("svg")).toBeVisible();

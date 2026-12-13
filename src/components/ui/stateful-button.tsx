@@ -3,7 +3,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Icon } from "@/components/ui/icon";
 import { Button } from "@/components/ui/button";
 
 // Adapted from https://ui.aceternity.com/components/stateful-button.
@@ -18,7 +17,7 @@ export function StatefulButton({ loading = false, pendingLabel, children, disabl
     <AnimatePresence initial={false}>
       {busy && <motion.span key="loader" aria-hidden="true" initial={reducedMotion ? false : { width: 0, opacity: 0 }}
         animate={{ width: 16, opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={{ duration: reducedMotion ? 0 : 0.15 }}>
-        <Icon name="spinner" size={16} />
+        <span aria-hidden="true" className="d-loading d-loading-spinner pending-spinner" />
       </motion.span>}
     </AnimatePresence>
     {busy && pendingLabel ? pendingLabel : children}

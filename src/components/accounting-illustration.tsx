@@ -1,7 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Lottie, type LottieHandle } from "lottie-react";
+import dynamic from "next/dynamic";
+import type { LottieHandle } from "lottie-react";
+import { Skeleton } from "@/components/ui/skeleton";
+
+// Keep the page interactive while the illustration player loads on first use.
+const Lottie = dynamic(() => import("lottie-react").then((mod) => mod.Lottie), {
+  ssr: false,
+  loading: () => <Skeleton className="size-full" />,
+});
+
 const descriptions = {
   ledger: "Dokumen sumber tersusun menjadi satu buku besar",
   import: "Kolom pada berkas sumber dipasangkan dengan kolom tujuan",

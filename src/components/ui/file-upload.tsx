@@ -21,10 +21,10 @@ export function FileUpload({ file, onChange, disabled = false }: { file: File | 
 
   function selectFiles(files: File[]) {
     if (disabled || files.length === 0) return;
-    if (files.length !== 1) { setError("Pilih satu file CSV atau XLSX untuk setiap impor."); return; }
+    if (files.length !== 1) { setError("Pilih satu berkas per impor."); return; }
     const selected = files[0];
-    if (!/\.(csv|xlsx|xls)$/i.test(selected.name)) { setError("Format tidak didukung. Gunakan file CSV, XLSX, atau XLS."); return; }
-    if (selected.size > maxBytes) { setError("Ukuran file melebihi 20 MB. Pilih file yang lebih kecil."); return; }
+    if (!/\.(csv|xlsx|xls)$/i.test(selected.name)) { setError("Format tidak didukung."); return; }
+    if (selected.size > maxBytes) { setError("Berkas terlalu besar."); return; }
     setError("");
     onChange(selected);
   }
@@ -46,8 +46,8 @@ export function FileUpload({ file, onChange, disabled = false }: { file: File | 
             variants={{ hover: { y: file || reducedMotion ? 0 : -4 } }} transition={{ duration: reducedMotion ? 0 : 0.18 }} aria-hidden="true">
             {file ? <Icon name="file" size={23} /> : <Icon name="upload" size={23} />}
           </motion.span>
-          <strong>{file ? file.name : "Pilih file CSV atau XLSX"}</strong>
-          <span id={`${id}-help`}>{file ? `${(file.size / 1024).toFixed(0)} KB · siap dipratinjau` : "Tarik file ke sini atau pilih berkas · maksimum 20 MB"}</span>
+          <strong>{file ? file.name : "Pilih atau seret berkas ke sini"}</strong>
+          <span id={`${id}-help`}>{file ? file.size < 1024 ? `${file.size} B` : `${(file.size / 1024).toFixed(0)} KB` : "CSV, XLSX, atau XLS · Maks. 20 MB"}</span>
         </Label>
       </motion.div>
       {file && <Button variant="ghost" size="sm" className="file-upload-remove" disabled={disabled} onClick={() => { onChange(null); setError(""); }}><Icon name="close" size={14} /> Hapus berkas</Button>}

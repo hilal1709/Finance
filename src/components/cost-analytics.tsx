@@ -1,11 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { AccountingIllustration } from "@/components/accounting-illustration";
 import { Icon } from "@/components/ui/icon";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { NativeSelect } from "@/components/ui/native-select";
+import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { PeriodTabs } from "@/components/period-tabs";
@@ -15,7 +16,6 @@ import { StudioHeading, StudioPage } from "@/components/studio-page";
 import type { ToastKind } from "@/components/workspace-toast";
 import { costPeriods, formatAmount, formatChange, getCostSnapshot, type Comparison, type CostPeriod } from "@/lib/cost-demo";
 
-const AccountingIllustration = dynamic(() => import("@/components/accounting-illustration").then((module) => module.AccountingIllustration));
 
 function ChartLoading() {
   return <Skeleton className="cost-chart skeleton" role="status" aria-live="polite" aria-hidden={false}><span className="sr-only">Memuat grafik…</span></Skeleton>;
@@ -50,51 +50,49 @@ export function CostAnalytics({ period, setPeriod, comparison, setComparison, sh
     anchor.download = "transaksi-simulasi-2026-10.csv";
     anchor.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast("CSV berisi 3 baris transaksi simulasi telah disiapkan.", "success");
+    showToast(`CSV siap diunduh · ${transactions.length} transaksi.`, "success");
   }
 
   return <StudioPage className="studio-analytics">
-    <StudioHeading title="Analisis biaya" description="Bandingkan periode, tinjau kontributor, dan telusuri contoh transaksi." />
-    <div className="studio-analytics-toolbar">
-      <div><strong>Periode laporan</strong><small>Snapshot simulasi · 2026</small></div>
+    <StudioHeading title="Analisis biaya">
       <div className="studio-analytics-controls">
-        <NativeSelect aria-label="Periode analisis" className="field-control period-select" value={period} onChange={(event) => setPeriod(event.target.value as CostPeriod)}>{costPeriods.map((value) => <option key={value}>{value}</option>)}</NativeSelect>
+        <Select aria-label="Periode analisis" className="field-control period-select" value={period} options={costPeriods} onValueChange={(value) => setPeriod(value as CostPeriod)} />
         <PeriodTabs value={comparison} onChange={setComparison} />
       </div>
-    </div>
+    </StudioHeading>
     <div className="analytics-grid studio-split">
       <Card as="article" className="surface surface-pad studio-trend">
-        <div className="section-title"><div><h2>{comparison === "YTD" ? "Akumulasi biaya" : "Tren biaya bulanan"}</h2><p>{snapshot.rangeLabel} · simulasi · {comparison}</p></div></div>
+        <div className="section-title"><div><h2>{comparison === "YTD" ? "Akumulasi biaya" : "Tren biaya bulanan"}</h2><p>{snapshot.rangeLabel}</p></div></div>
         <dl key={period + comparison} className="studio-cost-figures">
           {[
-            { label: `Total · ${period}`, value: `Rp ${formatAmount(snapshot.total)} M` },
+            { label: "Total bulanan", value: `Rp ${formatAmount(snapshot.total)} M` },
             { label: `MoM · vs ${snapshot.previousMonth}`, value: formatChange(snapshot.mom) },
             { label: "YoY · vs 2025", value: formatChange(snapshot.yoy) },
-            { label: "Akumulasi YTD", value: `Rp ${formatAmount(snapshot.ytd)} M` },
+            { label: "YTD", value: `Rp ${formatAmount(snapshot.ytd)} M` },
           ].map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
         </dl>
         <CostTrendChart period={period} comparison={comparison} />
       </Card>
       <aside className="studio-context">
-        <Card as="article" className="surface surface-pad"><div className="section-title"><div><h2>Pendorong biaya</h2><p>{hasDetails ? "Oktober vs September 2026 · kontributor terpilih" : `Rincian ${period}`}</p></div><span className="cost-icon"><Icon name="chart" size={30} /></span></div>
-          {hasDetails ? <><CostDriverChart /><div className="accounting-note">Angka menunjukkan perubahan biaya. Penyebabnya memerlukan validasi Accounting.</div></> : <div className="empty-state"><h3>Rincian periode belum tersedia</h3><p>Contoh kontributor dan transaksi hanya tersedia untuk Oktober 2026.</p><Button variant="outline" className="action-button secondary" onClick={() => setPeriod("Oktober 2026")}>Lihat contoh Oktober</Button></div>}
+        <Card as="article" className="surface surface-pad"><div className="section-title"><div><h2>Pendorong biaya</h2>{hasDetails && <p>Oktober vs September 2026</p>}</div></div>
+          {hasDetails ? <CostDriverChart /> : <div className="empty-state"><h3>Rincian periode belum tersedia</h3><Button variant="outline" className="action-button secondary" onClick={() => setPeriod("Oktober 2026")}>Lihat Oktober 2026</Button></div>}
         </Card>
         <div className="period-guide" data-aos="studio-reveal">
           <AccountingIllustration scene="period" />
           <StudioCarousel title="Panduan perbandingan" selectedIndex={comparisons.indexOf(comparison)} onIndexChange={(index) => setComparison(comparisons[index])} slides={[
-            { title: "MoM · Month over Month", description: "Bandingkan biaya bulan terpilih dengan bulan sebelumnya." },
-            { title: "YoY · Year over Year", description: "Bandingkan biaya dengan bulan yang sama tahun sebelumnya." },
-            { title: "YTD · Year to Date", description: "Bandingkan akumulasi biaya dari Januari hingga bulan terpilih." },
+            { title: "MoM · Month over Month", description: "Dibandingkan dengan bulan sebelumnya." },
+            { title: "YoY · Year over Year", description: "Dibandingkan dengan bulan yang sama tahun lalu." },
+            { title: "YTD · Year to Date", description: "Total biaya sejak Januari hingga bulan terpilih." },
           ]} />
         </div>
       </aside>
     </div>
     {hasDetails && <>
-      <WorkspaceBanner tone="warning" title="Utilitas · kandidat untuk ditelusuri">Kontribusi kenaikan simulasi Rp 286 juta di CKG-02. Perubahan harga atau pemakaian belum dapat disimpulkan dari angka ini saja.</WorkspaceBanner>
+      <WorkspaceBanner tone="warning" title="Utilitas CKG-02">Periksa tarif dan pemakaian untuk memastikan penyebab kenaikan biaya.</WorkspaceBanner>
       <Card as="article" className="surface surface-pad source-lines">
-        <div className="section-title"><div><h2>Contoh transaksi Oktober</h2><p>Baris ilustratif untuk penelusuran, bukan rekonsiliasi lengkap grafik.</p></div><Button variant="outline" className="action-button secondary" onClick={exportTransactions}><Icon name="download" size={18} /> Ekspor CSV</Button></div>
-        <div className="table-wrap"><Table className="data-table"><TableHeader><TableRow><TableHead scope="col">PERIODE</TableHead><TableHead scope="col">AKUN</TableHead><TableHead scope="col">NAMA AKUN</TableHead><TableHead scope="col">COST CENTER</TableHead><TableHead scope="col">DOKUMEN</TableHead><TableHead scope="col">KLASIFIKASI</TableHead><TableHead scope="col" className="align-right">JUMLAH</TableHead></TableRow></TableHeader>
-          <TableBody>{transactions.map((row) => <TableRow key={row.document}><TableCell className="mono">2026.10</TableCell><TableCell className="mono">{row.account}</TableCell><TableCell>{row.name}</TableCell><TableCell className="mono">{row.center}</TableCell><TableCell><Button variant="link" className="mono document-link" onClick={() => showToast(`Dokumen ${row.document} adalah referensi simulasi, bukan tautan ke SAP.`)}>{row.document}</Button></TableCell><TableCell><Badge className="classification-tag">{row.classification}</Badge></TableCell><TableCell className="amount-cell">Rp {formatAmount(row.amount)}</TableCell></TableRow>)}</TableBody>
+        <div className="section-title"><div><h2>Contoh transaksi · Oktober 2026</h2></div><Button variant="outline" className="action-button secondary" onClick={exportTransactions}><Icon name="download" size={18} /> Ekspor CSV</Button></div>
+        <div className="table-wrap"><Table className="data-table"><TableHeader><TableRow><TableHead scope="col">AKUN</TableHead><TableHead scope="col">NAMA AKUN</TableHead><TableHead scope="col">COST CENTER</TableHead><TableHead scope="col">DOKUMEN</TableHead><TableHead scope="col">KLASIFIKASI</TableHead><TableHead scope="col" className="align-right">JUMLAH</TableHead></TableRow></TableHeader>
+          <TableBody>{transactions.map((row) => <TableRow key={row.document}><TableCell className="mono">{row.account}</TableCell><TableCell>{row.name}</TableCell><TableCell className="mono">{row.center}</TableCell><TableCell className="mono">{row.document}</TableCell><TableCell><Badge className="classification-tag">{row.classification}</Badge></TableCell><TableCell className="amount-cell">Rp {formatAmount(row.amount)}</TableCell></TableRow>)}</TableBody>
         </Table></div>
       </Card>
     </>}

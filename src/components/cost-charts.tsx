@@ -11,9 +11,14 @@ import { costDrivers, formatAmount, getCostSnapshot, type Comparison, type CostP
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
 
-function useChartOptions(horizontal = false): ChartOptions<"bar"> {
+function useChartTheme(horizontal = false) {
   const reducedMotion = usePrefersReducedMotion();
-  return {
+  // Chart.js paints to canvas, so resolve the CSS tokens before passing them in.
+  const theme = getComputedStyle(document.documentElement);
+  const color = (token: string) => theme.getPropertyValue(token).trim();
+  const labels = color("--muted-foreground");
+  const grid = color("--border");
+  const options: ChartOptions<"bar"> = {
     responsive: true,
     maintainAspectRatio: false,
     animation: reducedMotion ? false : { duration: 350 },
@@ -25,12 +30,12 @@ function useChartOptions(horizontal = false): ChartOptions<"bar"> {
         display: !horizontal,
         position: "bottom",
         align: "start",
-        labels: { color: "#535956", boxWidth: 10, boxHeight: 10, padding: 18, font: { family: "IBM Plex Sans Variable", size: 11 } },
+        labels: { color: labels, boxWidth: 10, boxHeight: 10, padding: 18, font: { family: "IBM Plex Sans Variable", size: 11 } },
       },
       tooltip: {
-        backgroundColor: "#393e41",
-        titleColor: "#FFFFFF",
-        bodyColor: "#e7e5df",
+        backgroundColor: color("--sidebar"),
+        titleColor: color("--sidebar-foreground"),
+        bodyColor: color("--sidebar-muted-foreground"),
         padding: 12,
         cornerRadius: 7,
         callbacks: {
@@ -42,31 +47,32 @@ function useChartOptions(horizontal = false): ChartOptions<"bar"> {
       x: {
         beginAtZero: horizontal,
         border: { display: false },
-        grid: { display: horizontal, color: "#d3d0cb" },
-        ticks: { color: "#535956", font: { family: "IBM Plex Sans Variable", size: 12 }, maxRotation: 0 },
-        ...(horizontal ? { title: { display: true, text: "Perubahan · Rp juta", color: "#535956" } } : {}),
+        grid: { display: horizontal, color: grid },
+        ticks: { color: labels, font: { family: "IBM Plex Sans Variable", size: 12 }, maxRotation: 0 },
+        ...(horizontal ? { title: { display: true, text: "Perubahan · Rp juta", color: labels } } : {}),
       },
       y: {
         beginAtZero: true,
         border: { display: false },
-        grid: { display: !horizontal, color: "#d3d0cb" },
-        ticks: { color: "#535956", font: { family: "IBM Plex Sans Variable", size: 12 } },
-        ...(!horizontal ? { title: { display: true, text: "Rp miliar", color: "#535956" } } : {}),
+        grid: { display: !horizontal, color: grid },
+        ticks: { color: labels, font: { family: "IBM Plex Sans Variable", size: 12 } },
+        ...(!horizontal ? { title: { display: true, text: "Rp miliar", color: labels } } : {}),
       },
     },
   };
+  return { options, marine: color("--chart-1"), jade: color("--chart-2") };
 }
 
 export function CostTrendChart({ period, comparison }: { period: CostPeriod; comparison: Comparison }) {
-  const options = useChartOptions();
+  const { options, marine, jade } = useChartTheme();
   const snapshot = getCostSnapshot(period, comparison);
   return <>
     <div className="cost-chart">
       <Bar role="img" aria-label={`Tren biaya simulasi ${snapshot.rangeLabel}, perbandingan ${comparison}. Angka tersedia pada tabel di bawah.`} options={options} data={{
         labels: snapshot.labels,
         datasets: [
-          { label: snapshot.actualLabel, data: snapshot.actual, backgroundColor: "#393e41" },
-          { label: snapshot.baselineLabel, data: snapshot.baseline, backgroundColor: "#44bba4" },
+          { label: snapshot.actualLabel, data: snapshot.actual, backgroundColor: marine },
+          { label: snapshot.baselineLabel, data: snapshot.baseline, backgroundColor: jade },
         ],
       }} />
     </div>
@@ -82,12 +88,12 @@ export function CostTrendChart({ period, comparison }: { period: CostPeriod; com
 }
 
 export function CostDriverChart() {
-  const options = useChartOptions(true);
+  const { options, marine, jade } = useChartTheme(true);
   return <>
     <div className="cost-chart">
       <Bar role="img" aria-label="Perubahan biaya Oktober terhadap September 2026: utilitas naik 286, pemeliharaan naik 142, bahan pendukung turun 94, transportasi naik 68 juta Rupiah. Data simulasi." options={options} data={{
         labels: costDrivers.map((driver) => driver.label),
-        datasets: [{ label: "Perubahan biaya", data: costDrivers.map((driver) => driver.value), backgroundColor: costDrivers.map((driver) => driver.value < 0 ? "#44bba4" : "#393e41") }],
+        datasets: [{ label: "Perubahan biaya", data: costDrivers.map((driver) => driver.value), backgroundColor: costDrivers.map((driver) => driver.value < 0 ? jade : marine) }],
       }} />
     </div>
     <Collapsible className="chart-data-summary">

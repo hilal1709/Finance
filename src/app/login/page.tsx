@@ -1,5 +1,5 @@
-import { AuthError } from "next-auth";
-import { signIn } from "@/auth";
+import { cookies } from "next/headers";
+import { backendRequest, sessionCookie } from "@/lib/backend";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand-mark";
@@ -11,18 +11,32 @@ import { Label } from "@/components/ui/label";
 import { AceternitySurface } from "@/components/ui/aceternity-surface";
 import { StudioCarousel } from "@/components/notice-carousel";
 import { StudioPage, StudioTrace } from "@/components/studio-page";
-import { Icon } from "@/components/ui/icon";
+import { Icon, IconCredit } from "@/components/ui/icon";
 
 export const instant = false;
 
 async function authenticate(formData: FormData) {
   "use server";
+  let response: Response;
   try {
-    await signIn("credentials", { email: formData.get("email"), password: formData.get("password"), redirectTo: "/" });
-  } catch (error) {
-    if (error instanceof AuthError) redirect("/login?error=credentials");
-    throw error;
+    response = await backendRequest("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ email: formData.get("email"), password: formData.get("password") }),
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch {
+    redirect("/login?error=unavailable");
   }
+  if (response.status === 401) redirect("/login?error=credentials");
+  if (response.status === 429) redirect("/login?error=throttled");
+  if (!response.ok) redirect("/login?error=unavailable");
+
+  const { token, maxAge } = await response.json() as { token: string; maxAge: number };
+  (await cookies()).set(sessionCookie, token, {
+    httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge,
+  });
+  redirect("/");
 }
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
@@ -38,18 +52,20 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             </div>
             <div className="studio-login-heading" data-studio-entry>
               <h1 id="login-heading">Masuk ke workspace</h1>
-              <p>Gunakan email dan kata sandi perusahaan.</p>
               <StudioTrace />
             </div>
             {error === "credentials" && <Alert role="alert" className="login-error">Email atau kata sandi tidak cocok, atau akun sedang nonaktif.</Alert>}
+            {error === "unavailable" && <Alert role="alert" className="login-error">Layanan masuk sementara tidak tersedia. Coba lagi nanti.</Alert>}
+            {error === "throttled" && <Alert role="alert" className="login-error">Terlalu banyak percobaan. Tunggu satu menit dan coba lagi.</Alert>}
             <Label className="field-label" htmlFor="email">Email kerja</Label>
             <Input className="field-control login-input" type="email" name="email" id="email" autoComplete="username" placeholder="nama@perusahaan.co.id" required />
             <Label className="field-label login-password-label" htmlFor="password">Kata sandi</Label>
-            <Input className="field-control login-input" type="password" name="password" id="password" autoComplete="current-password" placeholder="Masukkan kata sandi" required />
+            <Input className="field-control login-input" type="password" name="password" id="password" autoComplete="current-password" required />
             <StatefulButton className="action-button primary login-submit" type="submit" pendingLabel="Memeriksa akses…">
               Masuk <Icon name="arrow" size={16} />
             </StatefulButton>
-            <Link href="/" className="preview-link" data-studio-feedback>Kembali ke pratinjau workspace</Link>
+            <Link href="/" className="preview-link" data-studio-feedback>Kembali ke pratinjau</Link>
+            <IconCredit />
           </form>
         </AceternitySurface>
         <section className="login-visual" aria-labelledby="login-product-title">
@@ -58,9 +74,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <AccountingIllustration scene="ledger" className="login-illustration" />
             <div data-aos="studio-reveal">
               <StudioCarousel title="Pratinjau workspace" slides={[
-                { title: "Tugas & workload", description: "Lihat prioritas harian, tenggat, dan kapasitas penanggung jawab." },
-                { title: "Asset 360", description: "Hubungkan aset SAP dengan referensi equipment dan lokasi." },
-                { title: "Cost Analytics", description: "Bandingkan periode dan telusuri perubahan hingga transaksi sumber." },
+                { title: "Tugas & workload", description: "Pantau tenggat dan kapasitas tim." },
+                { title: "Asset 360", description: "Cocokkan aset SAP dengan equipment dan lokasi." },
+                { title: "Cost Analytics", description: "Telusuri perubahan biaya hingga transaksi sumber." },
               ]} />
             </div>
           </div>

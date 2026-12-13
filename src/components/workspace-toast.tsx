@@ -9,6 +9,7 @@ import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 const variants = {
   success: { title: "Berhasil", icon: "success" },
   info: { title: "Informasi", icon: "info" },
+  warning: { title: "Peringatan", icon: "warning" },
   error: { title: "Perlu perhatian", icon: "warning" },
 } as const;
 
@@ -21,20 +22,25 @@ export function WorkspaceToast({ kind, message, onDismiss }: {
 }) {
   const card = useRef<HTMLDivElement>(null);
   const remaining = useRef(6000);
+  const [closing, setClosing] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
   const { title, icon } = variants[kind];
 
   useEffect(() => {
+    if (closing) {
+      const exit = window.setTimeout(onDismiss, reducedMotion ? 0 : 180);
+      return () => window.clearTimeout(exit);
+    }
     if (kind === "error" || hovered || focused) return;
     const started = performance.now();
-    const timeout = window.setTimeout(onDismiss, remaining.current);
+    const timeout = window.setTimeout(() => setClosing(true), remaining.current);
     return () => {
       window.clearTimeout(timeout);
       remaining.current = Math.max(0, remaining.current - (performance.now() - started));
     };
-  }, [kind, hovered, focused, onDismiss]);
+  }, [kind, hovered, focused, onDismiss, closing, reducedMotion]);
 
   useEffect(() => {
     if (reducedMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -55,7 +61,7 @@ export function WorkspaceToast({ kind, message, onDismiss }: {
 
   return (
     <div
-      className="toast-viewport"
+      className="toast-viewport" data-closing={closing || undefined}
       ref={card}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -70,7 +76,7 @@ export function WorkspaceToast({ kind, message, onDismiss }: {
           <strong>{title}</strong>
           <span>{message}</span>
         </div>
-        <Button variant="ghost" size="unset" className="toast-close" aria-label="Tutup notifikasi" onClick={onDismiss}>
+        <Button variant="ghost" size="unset" className="toast-close" aria-label="Tutup notifikasi" onClick={() => setClosing(true)}>
           <Icon name="close" size={16} />
         </Button>
       </Alert>
